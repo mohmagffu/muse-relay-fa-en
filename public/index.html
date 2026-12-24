@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muse Relay · مدیریت توزیع پیام Telegram</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/i18n.js"></script>
+<script type="module" src="/panel.js"></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="plane" viewBox="0 0 36 36"><path fill="currentColor" d="M3 15.5 32 4 24 32 15 22 28 8 11.5 19Z"/><path fill="currentColor" opacity=".55" d="M14 24v7l5-4z"/></symbol>
+<symbol id="branch" viewBox="0 0 24 24"><path d="M5 12h3c5 0 3-7 8-7h2M8 12c5 0 3 7 8 7h2"/><circle cx="4" cy="12" r="2"/><circle cx="20" cy="5" r="2"/><circle cx="20" cy="19" r="2"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="refreshIcon" viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M4.7 8a8 8 0 0 1 15.1 2M19.3 16a8 8 0 0 1-15.1-2"/></symbol>
+<symbol id="botsIcon" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="4"/><path d="M12 7V3H9M8 13v2m8-2v2"/></symbol>
+<symbol id="exitIcon" viewBox="0 0 24 24"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m-1-8h12m-5-5 5 5-5 5"/></symbol>
+</svg>
+<p id="loading" role="status">در حال بارگذاری پنل مدیریت…</p>
+<main id="login" hidden>
+  <section class="loginBox">
+    <div class="brand"><svg><use href="#plane"/></svg>Muse <i>Relay</i></div>
+    <svg class="map" viewBox="0 0 380 142" aria-hidden="true">
+      <path class="flight" d="M-20 105C70 102 50 21 131 40S172 127 254 77S324 20 410 38"/>
+      <path class="flight faint" d="M-15 68C68 47 83 133 154 102S238 0 302 60S339 104 399 93"/>
+      <circle cx="125" cy="39" r="5"/><circle cx="306" cy="63" r="4"/>
+      <g transform="translate(168 31) rotate(-9)"><use href="#plane" width="70" height="70"/></g>
+    </svg>
+    <h1>ورود به پنل مدیریت</h1>
+    <p>ربات‌های Telegram، Museها و قواعد توزیع پیام را مدیریت کنید.</p>
+    <form id="loginForm">
+      <label for="password">رمز مدیریت</label>
+      <input id="password" type="password" autocomplete="current-password" required placeholder="رمز مدیر را وارد کنید">
+      <p id="loginError" class="error" role="alert"></p>
+      <button class="primary wide">ورود</button>
+    </form>
+  </section>
+</main>
+<div id="desk" hidden>
+  <aside>
+    <div class="brand"><svg><use href="#plane"/></svg>Muse <i>Relay</i></div>
+    <div class="modules">
+      <button id="myMuses" aria-current="true"><svg><use href="#plane"/></svg>Museهای من</button>
+      <button id="myGroups"><svg><use href="#branch"/></svg>تنظیمات گروه</button>
+    </div>
+    <button class="new" id="new"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>Muse جدید بسازید</button>
+    <div class="asideLabel" id="museLabel">فهرست دستیارها <span id="count"></span></div>
+    <nav id="list" aria-label="تغییر Muse"></nav>
+    <div class="asideLabel" id="chatLabel" hidden>گروه‌های شناسایی‌شده <span id="chatCount"></span></div>
+    <nav id="chatList" aria-label="تغییر گروه" hidden></nav>
+    <div class="foot">
+      <button id="bots"><svg class="icon" aria-hidden="true"><use href="#botsIcon"/></svg><span>Telegram </span>ربات</button>
+      <button id="logout"><svg class="icon" aria-hidden="true"><use href="#exitIcon"/></svg>خروج از حساب</button>
+    </div>
+  </aside>
+  <main class="workspace" id="assistants">
+    <header><div class="crumb"><svg><use href="#plane"/></svg>Museهای من <span>/</span> <b id="current"></b></div>
+      <div class="actions"><button id="help">راهنمای اتصال</button><button form="editor" class="primary" id="save">ذخیرهٔ تغییرات</button></div>
+    </header>
+    <div class="inner">
+      <div class="title"><h1 id="title"></h1><label class="toggle"><input type="checkbox" id="enabled" form="editor" aria-label="فعال‌کردن Muse" role="switch"><span></span><b id="enabledText"></b></label></div>
+      <div class="tabs" id="tabs">
+        <button data-tab="profile" aria-pressed="true">اطلاعات و نقش</button>
+        <button data-tab="access">دسترسی و پیوست‌ها</button>
+        <button data-tab="tools" id="toolsTab">اجرا و کلید</button>
+      </div>
+      <div class="columns" id="editorLayout">
+        <form id="editor">
+          <section data-page="profile">
+            <h2>اطلاعات پایه</h2>
+            <div class="row"><label>نام<input id="name" required maxlength="48" placeholder="برای نمونه: بازخورد کاربر"></label>
+              <label>ربات Telegram<select id="bot" required></select></label></div>
+            <button type="button" class="link" id="connect"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>اتصال ربات دیگری</button>
+          </section>
+          <section data-page="access" hidden>
+            <h2>چه کسی می‌تواند پیام بفرستد</h2>
+            <div class="row"><label>گفت‌وگوی خصوصی<select id="dm"><option value="off">خاموش</option><option value="list">فقط کاربران فهرست مجاز</option><option value="public">همهٔ کاربران</option></select></label>
+              <label>گروه<select id="groupMode"><option value="off">خاموش</option><option value="list">فقط کاربران فهرست مجاز</option><option value="public">همهٔ اعضای گروه</option></select></label></div>
+            <label id="userField">فهرست مجاز کاربران<input id="users" placeholder="شناسهٔ عددی کاربر Telegram را وارد کنید؛ چند مورد را با ویرگول جدا کنید"></label>
+            <div id="groupField">
+              <label>گروه‌های قابل استفاده<select id="scope"><option value="all">همهٔ گروه‌هایی که ربات در آن‌هاست</option><option value="some">فقط گروه‌های انتخاب‌شده</option></select></label>
+              <div id="groupChoices" hidden></div>
+              <small>در «تنظیمات گروه» محدودهٔ خواندن را انتخاب و قوانین گروه و مدیریت هوشمند گروه را پیکربندی کنید.</small>
+            </div>
+            <div class="order"><label>اولویت<input type="number" id="priority" required min="0" max="100" value="50"></label>
+              <small>گروه تعیین‌شده در اولویت است و پس از آن فهرست مجاز کاربران قرار دارد. در محدودهٔ یکسان، تطبیق از اولویت بالاتر به پایین‌تر انجام می‌شود و در تساوی، Muse زودتر ساخته‌شده مقدم است.</small></div>
+          </section>
+          <section data-page="access" hidden>
+            <label>ارسال و دریافت پیوست<select id="attachments"><option value="off">خاموش · فقط متن</option><option value="on">روشن · دریافت رسانه و فایل، ارسال تصویر یا سند</option></select>
+              <small>حداکثر دریافت ۲۰ MiB است و هر وظیفهٔ تکمیل‌شده می‌تواند ۱ پیوست حداکثر ۸ MiB ارسال کند. پیش از فعال‌سازی، هوک Muse را با «راهنمای اتصال» به‌روزرسانی کنید.</small>
+            </label>
+          </section>
+          <section data-page="profile">
+            <div class="between"><h2>پرامپت نقش</h2><button type="button" class="link" id="template">استفاده از قالب پشتیبانی بازخورد</button></div>
+            <textarea id="prompt" rows="7" maxlength="6000" aria-label="پرامپت نقش" placeholder="وظایف، لحن و روند رسیدگی این Muse را شرح دهید. اگر خالی بماند، رفتار قبلی خودش ادامه می‌یابد."></textarea>
+            <div class="between"><small>هنگام دریافت هر وظیفه، system_prompt ارسال می‌شود. لطفاً کلید وارد نکنید.</small><small id="length"></small></div>
+          </section>
+          <section id="runtime" data-page="tools" hidden><div class="between"><h2>وضعیت اجرا</h2><button type="button" id="refresh" class="link"><svg class="icon" aria-hidden="true"><use href="#refreshIcon"/></svg>تازه‌سازی</button></div>
+            <dl><div><dt>آخرین بررسی</dt><dd id="last"></dd></div><div><dt>در انتظار رسیدگی</dt><dd id="pending"></dd></div><div><dt>سوابق تکمیل‌شده</dt><dd id="done"></dd></div></dl>
+            <small>فقط وظایف باقی‌مانده شمرده می‌شوند. «آخرین بررسی» درخواست‌های دریافت وظیفه با اعتبارنامه را ثبت می‌کند و تقریباً هر دقیقه به‌روزرسانی می‌شود. بررسی بدون کلید در زمان بیکاری شمرده نمی‌شود.</small>
+          </section>
+          <section id="keys" data-page="tools" hidden>
+            <h2>کلید اتصال</h2><p>پس از تغییر یا بازنشانی، کلید قدیمی فوراً بی‌اعتبار می‌شود. لطفاً کانکتور Muse مربوط را هم‌زمان به‌روزرسانی کنید.</p>
+            <div class="actions">
+              <button type="button" id="manageKey">مشاهده، کپی یا تغییر</button>
+              <button type="button" id="rotate">بازنشانی تصادفی</button>
+            </div>
+          </section>
+          <div class="between bottom"><button type="button" id="remove" class="danger">حذف Muse</button><button class="primary" id="saveBottom">ذخیرهٔ تغییرات</button></div>
+        </form>
+        <div class="side">
+          <section class="route">
+            <h2>پیش‌نمایش توزیع پیام</h2>
+            <div class="tg"><svg><use href="#plane"/></svg><b id="tgName"></b></div>
+            <div class="rails"><div id="dmPreview"></div><div id="groupPreview"></div></div>
+            <div class="destination"><svg><use href="#branch"/></svg><b id="dest"></b></div>
+            <small id="summary"></small>
+          </section>
+          <p class="note">هنگام استفادهٔ مشترک از یک ربات، هر پیام فقط به یک Muse داده می‌شود. برای اینکه یک کاربر جداگانه با دو Muse گفت‌وگوی خصوصی داشته باشد، ربات دوم را متصل کنید.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+  <main class="workspace" id="groupPage" hidden>
+    <header>
+      <div class="crumb"><svg><use href="#branch"/></svg>تنظیمات گروه</div>
+      <div class="actions"><button id="ownerSettings">دسترسی‌های سراسری</button><button id="scan">شناسایی گروه‌ها</button><button id="saveGroup" class="primary">ذخیرهٔ تنظیمات</button></div>
+    </header>
+    <div class="inner">
+      <p id="scanStatus" role="status" hidden></p>
+      <section id="emptyGroups">
+        <svg><use href="#branch"/></svg><h1>یافتن گروه‌هایی که ربات در آن‌هاست</h1>
+        <p>روی «شناسایی گروه‌ها» بزنید تا سوابق موجود گروه، هویت ربات و دسترسی پیام‌دادن بررسی شود.</p>
+        <button id="startScan" class="primary">شناسایی گروه‌ها</button>
+      </section>
+      <div id="groupDetail" hidden>
+        <div class="title"><div><h1 id="chatTitle"></h1><small id="chatId"></small></div><button id="refreshGroup">تازه‌سازی دسترسی‌ها</button></div>
+        <div class="tabs" id="groupTabs">
+          <button data-view="chat" aria-pressed="true">پاسخ‌گویی و دسترسی‌ها</button>
+          <button data-view="rules">پرامپت و قوانین گروه</button>
+          <button data-view="guard">مدیریت هوشمند گروه</button>
+        </div>
+        <section data-group="chat" class="permissions"><h2>دسترسی‌های ربات</h2><div id="botRights"></div></section>
+        <section data-group="chat" class="collab">
+          <h2>دستیارها چگونه پاسخ دهند</h2>
+          <div class="modes" id="modes">
+            <button data-mode="solo">پاسخ مستقل<small>فقط به کاربر پاسخ می‌دهد و پاسخ‌ها را به اشتراک نمی‌گذارد</small></button>
+            <button data-mode="context">پاسخ‌گویی آزاد<small>زمینهٔ مشترک؛ برای هر پیام یک دستیار پاسخ می‌دهد</small></button>
+            <button data-mode="auto">بحث خودکار<small>پس از آغاز کاربر، دستیارها به‌نوبت تکمیل می‌کنند</small></button>
+          </div>
+          <div id="participants">
+            <label class="reading">محدودهٔ خواندن<select id="reading"><option value="all">همهٔ پیام‌های گروه · نیازی به @ نیست</option><option value="direct">فقط با نام‌بردن یا پاسخ · مشاهدهٔ پاسخ‌های دستیارها</option></select></label>
+            <small id="readInfo"></small>
+            <h3>دستیارهای شرکت‌کننده</h3><p>از فهرست مجاز کاربران هر دستیار پیروی می‌کند. حداکثر ۸ پاسخ دستیار از همان موضوع در ۶ ساعت اخیر به اشتراک گذاشته می‌شود.</p>
+            <div id="speakers"></div>
+            <div id="discussion">
+              <label>مجموع دفعات پیام‌دادن<select id="turns"><option value="2">۲ بار</option><option value="3" selected>۳ بار</option><option value="4">۴ بار</option><option value="5">۵ بار</option><option value="6">۶ بار</option></select></label>
+              <div class="sequence" id="sequence"></div>
+              <small>از نخستین دستیاری که پاسخ می‌دهد شروع کنید و به‌ترتیب فهرست بچرخید. پاسخ نخست در مجموع حساب می‌شود و کار ظرف ۱۰ دقیقه پایان می‌یابد. دستیارهایی را که اجازهٔ خدمت به آن کاربر را ندارند رد کنید. هر پاسخ سهمیهٔ Muse مصرف می‌کند.</small>
+            </div>
+          </div>
+        </section>
+        <section data-group="rules" id="guidance" hidden>
+          <h2>پرامپت اختصاصی این گروه</h2>
+          <p>هر Muse نام گروه، شناسهٔ گروه و شناسهٔ موضوع را دریافت می‌کند. پرامپت اینجا به تنظیمات نقش هرکدام افزوده می‌شود و فقط در این گروه اثر دارد.</p>
+          <textarea id="groupPrompt" aria-label="پرامپت اختصاصی این گروه" rows="5" maxlength="6000" placeholder="برای نمونه، این گروه تبادل نظر دربارهٔ عکاسی است. هنگام نقد، ابتدا دربارهٔ ترکیب‌بندی صحبت کنید، سپس پیشنهادهای مشخص عکاسی بدهید."></textarea>
+          <div class="between"><h2>قوانین گروه و شیوهٔ رسیدگی</h2><button class="link" id="ruleTemplate">پرکردن با نمونه</button></div>
+          <p>شرایط تخلف، استثناها و اقدام متناظر را روشن بنویسید. قوانین گروه برای همهٔ دستیارها اعمال می‌شود و فقط مدیر گروه تعیین‌شده می‌تواند تخلف‌ها را خودکار رسیدگی کند. حساب سراسری می‌تواند جداگانه دستور بدهد.</p>
+          <textarea id="groupRules" aria-label="قوانین گروه و شیوهٔ رسیدگی" rows="6" maxlength="6000" placeholder="برای نمونه، اشتراک‌گذاری پیوند آثار مجاز است. تبلیغات آشکار سفارش‌سازی جعلی را حذف کنید و در موارد نامطمئن اقدامی نکنید."></textarea>
+          <small>اگر خالی بماند، محتوای مربوط افزوده نمی‌شود. لطفاً کلید یا اطلاعات خصوصی وارد نکنید.</small>
+        </section>
+        <section data-group="guard" id="guard" hidden>
+          <div class="between"><h2>Muse کشیک</h2><button class="link" id="editRules">ویرایش قوانین گروه</button></div>
+          <p>پیام‌های عادی گروه ترجیحاً به دستیار کشیک داده می‌شوند و همچنان بر اساس فهرست مجاز پالایش می‌شوند. هنگام نام‌بردن از ربات‌های دیگر، توزیع قبلی ادامه می‌یابد. لطفاً ابتدا هوک دستیار را با «راهنمای اتصال» به‌روزرسانی کنید.</p>
+          <select id="moderator" aria-label="Muse کشیک"></select>
+          <small id="guardHint"></small>
+          <div id="guardOptions" hidden>
+            <div id="guardActions"></div>
+            <p id="banWarning" hidden>مسدودکردن در سوپرگروه پیام‌های قبلی آن عضو را هم حذف می‌کند و رفع مسدودیت هم آن‌ها را برنمی‌گرداند. در گروه عادی، عضو بیرون رانده می‌شود.</p>
+            <small>برای هر پیام حداکثر یک اقدام اجرا می‌شود و فقط پیام فعلی یا فرستنده را هدف می‌گیرد. از مالک گروه، مدیران، ربات‌ها و اعضای محدودشده محافظت می‌شود.</small>
+          </div>
+        </section>
+        <section data-group="guard" class="collab" hidden>
+          <div class="between"><h2>عملیات اخیر</h2><button id="loadLog" class="link"><svg class="icon" aria-hidden="true"><use href="#refreshIcon"/></svg>تازه‌سازی سوابق</button></div>
+          <small>۳۰ روز نگه داشته می‌شود و ۳۰ مورد اخیر نمایش داده می‌شود. اگر نتیجه تأیید نشده است، در Telegram بررسی کنید.</small>
+          <div id="modLog" aria-live="polite"></div>
+        </section>
+        <div class="between bottom" id="groupFooter"><small id="groupHint"></small><button class="primary" id="applyGroup">ذخیرهٔ تنظیمات</button></div>
+      </div>
+      <details id="findHelp"><summary>گروهی پیدا نشد؟</summary>
+        <p>Telegram فهرست کاملی از گروه‌های قبلی ارائه نمی‌دهد. یکی از دستورهای زیر را در گروه هدف ارسال کنید، سپس روی «شناسایی گروه‌ها» بزنید. این دستور فقط گروه را ثبت می‌کند و دستیار را فعال نمی‌کند.</p>
+        <div id="scanCommands"></div>
+        <form id="manualGroup"><label>می‌توانید از شناسهٔ شناخته‌شدهٔ گروه هم استفاده کنید<input id="manualId" placeholder="برای نمونه -1001234567890" pattern="-[1-9][0-9]{0,15}" required></label><button>یافتن گروه‌ها</button></form>
+        <small>شناسایی برای ربات‌های متصل به این پنل، اشتراک اعلان‌های ورود به گروه، خروج از گروه و تغییر هویت را تکمیل می‌کند و پیام گروهی ارسال نمی‌کند.</small>
+      </details>
+    </div>
+  </main>
+</div>
+<dialog id="dialog" aria-labelledby="modalTitle">
+  <div class="between dialogTitle"><h2 id="modalTitle"></h2><button id="close" aria-label="خاموش"><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button></div>
+  <form id="ownerForm" hidden>
+    <label>شناسهٔ عددی کاربر Telegram<input id="ownerId" inputmode="numeric" pattern="[1-9][0-9]{0,15}" autocomplete="off" placeholder="خالی‌گذاشتن و ذخیره‌کردن اتصال را برمی‌دارد"></label>
+    <small>در گفت‌وگوی خصوصی با ربات متصل، /muse_id را ارسال کنید تا شناسهٔ خود را بررسی کنید. فقط یک حساب قابل اتصال است.</small>
+    <p>همهٔ ربات‌ها این حساب را می‌شناسند. خود شخص در گروه به پیام هدف پاسخ می‌دهد و «مسدودش کن»، «بی‌صداش کن» یا «این پیام را حذف کن» را ارسال می‌کند؛ همچنین می‌تواند از /ban، /mute یا /delete استفاده کند. بی‌صداکردن ۱ ساعت طول می‌کشد.</p>
+    <p>دستور مستقیم نیازی به روشن‌بودن مدیریت هوشمند گروه یا Muse ندارد؛ ربات باید دسترسی مدیریتی متناظر داشته باشد. مسدودکردن در سوپرگروه پیام‌های قبلی آن عضو را پاک می‌کند و قابل بازیابی نیست.</p>
+    <div class="actions"><button class="primary">ذخیرهٔ دسترسی‌های سراسری</button></div>
+  </form>
+  <div id="botPanel" hidden>
+    <div id="botList"></div>
+    <form id="addBot">
+      <label>BotFather Token<input id="token" type="password" required autocomplete="off" placeholder="Token ربات جدید را بچسبانید"></label>
+      <p>پس از اتصال، Webhook قبلی آن جایگزین می‌شود. ارسال Token جدید همان ربات افزوده‌شده می‌تواند اتصال را به‌روزرسانی کند.</p>
+      <button class="primary wide">اتصال و تنظیم Webhook</button>
+    </form>
+  </div>
+  <div id="guide" hidden>
+    <button id="showKey" class="wide">مشاهدهٔ کلید اتصال</button>
+    <div id="secretArea" hidden>
+      <p id="keyNote"></p>
+      <div class="copy" id="keyRow"><input readonly id="key" aria-label="کلید اتصال" autocomplete="off"><button id="copyKey">کپی کلید</button></div>
+      <div class="actions"><button id="editKey">تغییر کلید</button></div>
+      <form id="keyForm" hidden>
+        <label>کلید جدید<input id="newKey" autocomplete="off" minlength="16" maxlength="128" required placeholder="۱۶ تا ۱۲۸ نویسه؛ استفاده از مقدار تصادفی توصیه می‌شود"></label>
+        <small>حروف، اعداد و . _ ~ + / - قابل استفاده‌اند. پس از ذخیره، کلید قدیمی فوراً بی‌اعتبار می‌شود.</small>
+        <div class="actions"><button type="button" id="cancelKey">لغو</button><button class="primary">ذخیرهٔ کلید جدید</button></div>
+      </form>
+    </div>
+    <p>برای Muse جدید، بررسی بدون کلید به‌طور پیش‌فرض روشن است تا هوک‌های فاقد اعتبارنامه بتوانند وظایف را بررسی کنند. کسی که شمارهٔ بررسی را بداند می‌تواند ببیند آیا وظیفه‌ای در انتظار دریافت هست، اما نمی‌تواند پیام‌ها را بخواند یا دریافت کند. پس از خاموش‌کردن، شمارهٔ قدیمی بی‌اعتبار می‌شود.</p>
+    <button id="toggleSignal" class="wide">روشن‌کردن بررسی بدون کلید</button>
+    <p id="guideMode"></p>
+    <textarea readonly id="instructions" rows="10" aria-label="راهنمای اتصال"></textarea>
+    <button id="copyGuide" class="primary wide">کپی راهنمای اتصال</button>
+  </div>
+  <div id="confirmPanel" hidden><p id="question"></p><div class="actions"><button id="cancel">لغو</button><button id="yes" class="primary">تأیید</button></div></div>
+  <p id="modalStatus" role="status"></p>
+  <p id="modalError" class="error" role="alert"></p>
+</dialog>
+<div id="toast" hidden role="status"></div>
+</body></html>
